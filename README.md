@@ -71,6 +71,19 @@ Each family then shows a small icon pill next to its total:
 Set `Show Payment` to `No` to hide the badge for everyone — no redeploy needed.
 (If the `Settings` tab is missing, it uses `CONFIG.SHOW_PAYMENT` in `index.html`.)
 
+### Header wording
+
+The title area is editable from the **`Settings`** tab too:
+
+| Setting | Value | Controls |
+|---------|-------|----------|
+| Title | Magh Bihu | main heading text |
+| Year | 2027 | the gold year next to the title (blank = hide) |
+| Subtitle | Bhogali Bihu — Harvest Celebration | the line under the title |
+| Header Icons | 🌾🪔🐃 | the emoji row above the title |
+
+Defaults live in `CONFIG.HERO_*` in `index.html`.
+
 ### Footer wording
 
 The two footer lines are also editable from the **`Settings`** tab:

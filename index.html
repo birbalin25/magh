@@ -158,9 +158,9 @@
 <body>
   <header class="hero">
     <div class="gamosa"></div>
-    <div class="motif">🌾🪔🐃</div>
-    <h1>Magh Bihu <span class="yr">2027</span></h1>
-    <p class="sub">Bhogali Bihu — Harvest Celebration</p>
+    <div class="motif" id="heroMotif">🌾🪔🐃</div>
+    <h1><span id="heroTitle">Magh Bihu</span> <span class="yr" id="heroYear">2027</span></h1>
+    <p class="sub" id="heroSub">Bhogali Bihu — Harvest Celebration</p>
     <div class="statusbar" id="statusbar">
       <span><span class="dot"></span><span id="statustext">Loading…</span></span>
       <button class="refresh-btn" id="refreshBtn" aria-label="Refresh data">
@@ -205,6 +205,12 @@ const CONFIG = {
   FOOTER_TAGLINE: "Lahe lahe • Made with love for our community",
   FOOTER_NOTE: "Data from Google Sheets",
   FOOTER_YEAR: null,
+  // Header wording. Override from the "Settings" tab with rows "Title",
+  // "Year" (the gold part), "Subtitle" and "Header Icons" (the emoji row).
+  HERO_TITLE: "Magh Bihu",
+  HERO_YEAR: "2027",
+  HERO_SUBTITLE: "Bhogali Bihu — Harvest Celebration",
+  HERO_MOTIF: "🌾🪔🐃",
   TABS: [
     { key:"info",         label:"ℹ️ Info",         sheet:"General Information", render:"info" },
     { key:"participants", label:"👨‍👩‍👧 RSVP",       sheet:"Participants",         render:"participants" },
@@ -526,6 +532,7 @@ async function loadAll(manual){
     })());
   }
   await Promise.all(jobs);
+  updateHeader();
   updateFooter();
   STATE.loading=false;
   el("refreshBtn").disabled=false;
@@ -535,7 +542,17 @@ async function loadAll(manual){
   else setStatus("err","Can't reach the sheet — " + (firstErr||"check sharing settings"));
 }
 
-/* ---------- Footer (sheet-overridable) ---------- */
+/* ---------- Header + Footer (sheet-overridable) ---------- */
+function pickSetting(key, def){ const v = STATE.settings[key.toLowerCase()]; return (v && String(v).trim()) ? v : def; }
+function updateHeader(){
+  const title = pickSetting("title", CONFIG.HERO_TITLE);
+  const year  = pickSetting("year",  CONFIG.HERO_YEAR);
+  el("heroTitle").textContent = title;
+  el("heroYear").textContent  = year || "";
+  el("heroSub").textContent   = pickSetting("subtitle", CONFIG.HERO_SUBTITLE);
+  el("heroMotif").textContent = pickSetting("header icons", CONFIG.HERO_MOTIF);
+  document.title = (title + (year?(" "+year):"")).trim() + " 🌾";
+}
 function updateFooter(){
   const tag  = STATE.settings["footer"];
   const note = STATE.settings["footer note"];
@@ -546,6 +563,7 @@ function updateFooter(){
 }
 
 /* ---------- Boot ---------- */
+updateHeader();
 updateFooter();
 buildTabs();
 showActive();
