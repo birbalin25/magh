@@ -13,7 +13,7 @@
      ============================================================ */
   :root{
     --red:#b31217; --red-deep:#7d0a0d; --gold:#f2a900; --gold-soft:#ffd56b;
-    --cream:#fff8ec; --ink:#2a1a12; --muted:#7a6a5f; --card:#ffffff;
+    --cream:#fff5e1; --ink:#2a1a12; --muted:#7a6a5f; --card:#ffffff;
     --green:#1f7a4d; --line:#efe2cc; --shadow:0 4px 18px rgba(80,30,10,.10);
     --radius:16px; --maxw:720px;
   }
@@ -21,10 +21,7 @@
   html,body{margin:0;padding:0}
   body{
     font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
-    background:
-      radial-gradient(circle at 12% -5%, #fff2d6 0, transparent 40%),
-      radial-gradient(circle at 92% 0%, #ffe0d0 0, transparent 38%),
-      var(--cream);
+    background:var(--cream);
     color:var(--ink); line-height:1.5; min-height:100vh;
     padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
     overflow-x:hidden;
@@ -33,20 +30,11 @@
 
   /* ---- Header ---- */
   header.hero{
-    text-align:center;padding:22px 14px 16px;position:relative;
+    text-align:center;padding:14px 14px 12px;position:relative;
   }
-  .gamosa{
-    height:8px;width:100%;max-width:var(--maxw);margin:0 auto;border-radius:6px;
-    background:
-      repeating-linear-gradient(90deg,var(--red) 0 14px,transparent 14px 28px),
-      linear-gradient(var(--red-deep),var(--red-deep));
-    background-size:100% 3px,100% 100%;background-repeat:no-repeat;
-    background-position:center bottom,center;
-  }
-  .hero h1{font-size:clamp(26px,7vw,40px);margin:12px 0 2px;color:var(--red-deep);letter-spacing:.3px}
-  .hero .yr{color:var(--gold);-webkit-text-fill-color:transparent;background:linear-gradient(90deg,var(--gold),#e07a00);-webkit-background-clip:text;background-clip:text}
-  .hero p.sub{margin:4px 0 0;color:var(--muted);font-size:15px}
-  .hero .motif{font-size:26px;margin-top:2px}
+  .hero .logo{display:block;width:100%;max-width:440px;height:auto;margin:0 auto;
+    /* blends with the uniform page background */}
+  .hero p.sub{margin:2px 0 0;color:var(--muted);font-size:15px}
 
   /* ---- Status bar ---- */
   .statusbar{
@@ -67,7 +55,7 @@
 
   /* ---- Tabs ---- */
   nav.tabs{
-    position:sticky;top:0;z-index:30;background:linear-gradient(var(--cream),rgba(255,248,236,.92));
+    position:sticky;top:0;z-index:30;background:linear-gradient(var(--cream),rgba(255,245,225,.94));
     backdrop-filter:blur(6px);padding:8px 0 6px;margin:4px -14px 14px;
   }
   nav.tabs .inner{
@@ -170,9 +158,7 @@
 </head>
 <body>
   <header class="hero">
-    <div class="gamosa"></div>
-    <div class="motif" id="heroMotif">🌾🪔🐃🔥🪘🥮</div>
-    <h1><span id="heroTitle">Magh Bihu</span> <span class="yr" id="heroYear">2027</span></h1>
+    <img class="logo" id="heroLogo" src="assets/magh-bihu-logo.png" alt="Magh Bihu 2027 — Bhogali Bihu" />
     <p class="sub" id="heroSub">Bhogali Bihu — Harvest Celebration</p>
     <div class="statusbar" id="statusbar">
       <span><span class="dot"></span><span id="statustext">Loading…</span></span>
@@ -560,10 +546,8 @@ function pickSetting(key, def){ const v = STATE.settings[key.toLowerCase()]; ret
 function updateHeader(){
   const title = pickSetting("title", CONFIG.HERO_TITLE);
   const year  = pickSetting("year",  CONFIG.HERO_YEAR);
-  el("heroTitle").textContent = title;
-  el("heroYear").textContent  = year || "";
-  el("heroSub").textContent   = pickSetting("subtitle", CONFIG.HERO_SUBTITLE);
-  el("heroMotif").textContent = pickSetting("header icons", CONFIG.HERO_MOTIF);
+  const sub = el("heroSub"); if(sub) sub.textContent = pickSetting("subtitle", CONFIG.HERO_SUBTITLE);
+  const logo = el("heroLogo"); if(logo) logo.alt = (title + (year?(" "+year):"")).trim();
   document.title = (title + (year?(" "+year):"")).trim() + " 🌾";
 }
 /* Resolve a setting: explicit value wins; if the Settings tab is loaded,
