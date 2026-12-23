@@ -108,7 +108,14 @@
   .plist .row:last-child{border-bottom:none}
   .plist .fam{font-weight:600}
   .plist .cnt{color:var(--muted);white-space:nowrap}
-  .badge{background:#fff;border:1px solid var(--line);border-radius:999px;padding:2px 9px;font-size:12px;margin-left:6px}
+  .badge{background:#fff;border:1px solid var(--line);border-radius:999px;padding:2px 9px;font-size:12px;margin-left:6px;display:inline-block;margin-top:3px}
+  .plist .cnt{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center}
+  .paytag{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:2px 9px;font-size:11.5px;
+    font-weight:700;margin-left:6px;margin-top:3px;white-space:nowrap}
+  .paytag svg{flex:none}
+  .paytag.paid{color:var(--green);background:#e6f5ec;border:1px solid #bfe3cd}
+  .paytag.partial{color:#b26a00;background:#fff4e0;border:1px solid #f3d9a6}
+  .paytag.unpaid{color:var(--red-deep);background:#fdecea;border:1px solid #f3c6c2}
 
   /* ---- Generic table (fallback for unknown tabs) ---- */
   .tablewrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:var(--radius);border:1px solid var(--line)}
@@ -176,6 +183,11 @@
 const CONFIG = {
   SHEET_ID: "1s5N32HDGYo7QT0pTncrxoFFN0GWkqdCSyo6T64dXwqc",
   REFRESH_MS: 60000,
+  // Show the payment (Paid / Partial / Not paid) badge in the RSVP tab.
+  // This is the fallback; the "Settings" tab row "Show Payment" (Yes/No)
+  // overrides it so you can toggle from the sheet with no redeploy.
+  SHOW_PAYMENT: true,
+  SETTINGS_SHEET: "Settings",
   TABS: [
     { key:"info",         label:"ℹ️ Info",         sheet:"General Information", render:"info" },
     { key:"participants", label:"👨‍👩‍👧 RSVP",       sheet:"Participants",         render:"participants" },
@@ -244,11 +256,52 @@ function pick(obj, names){
 }
 function num(v){ const n = parseInt(String(v).replace(/[^0-9-]/g,""),10); return isNaN(n)?0:n; }
 
+/* ---------- Settings (optional key/value tab) ---------- */
+function parseSettings(data){
+  const m = {};
+  if(data && data.rows){
+    data.rows.forEach(r=>{
+      const k = pick(r,["setting","key","name","option"]);
+      const v = pick(r,["value","val","setting value","on"]);
+      if(k) m[k.toLowerCase().trim()] = v;
+    });
+  }
+  return m;
+}
+function settingBool(key, def){
+  const v = STATE.settings[key.toLowerCase()];
+  if(v === undefined || String(v).trim() === "") return def;
+  return /^(yes|true|on|show|1|y|enabled?)$/i.test(String(v).trim());
+}
+
+/* ---------- Payment status ---------- */
+/* Returns 'paid' | 'partial' | 'unpaid' | null (unknown/blank). */
+function payState(v){
+  const s = String(v==null?"":v).toLowerCase().trim();
+  if(!s) return null;
+  if(/partial|partly|part\b|half|advance|deposit|some/.test(s)) return "partial";
+  if(/\bnot\b|unpaid|pending|due|outstanding|\bno\b|✗|✘/.test(s)) return "unpaid";
+  if(/paid|\byes\b|done|complete|settled|full|✓|✔/.test(s)) return "paid";
+  return null;
+}
+function payBadge(v){
+  const st = payState(v);
+  if(!st) return "";
+  const label = { paid:"Paid", partial:"Partial", unpaid:"Not paid" }[st];
+  const ic = {
+    paid:    '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="M7.5 12.5l3 3 6-6.5"/></svg>',
+    partial: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.6"><circle cx="12" cy="12" r="9.5"/><path d="M12 2.5a9.5 9.5 0 0 1 0 19z" fill="currentColor" stroke="none"/></svg>',
+    unpaid:  '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="M9 9l6 6M15 9l-6 6"/></svg>',
+  }[st];
+  return `<span class="paytag ${st}" title="${esc(String(v).trim())}" aria-label="Payment: ${label}">${ic}${label}</span>`;
+}
+
 /* ---------- Renderers ---------- */
 const RENDER = {
   participants(data){
     const rows = data.rows;
     if(!rows.length) return emptyState("No RSVPs yet", "Be the first to add your family in the sheet!");
+    const showPay = settingBool("show payment", CONFIG.SHOW_PAYMENT !== false);
     let adults=0, kids=0, total=0, fams=0;
     const items = rows.map(r=>{
       const fam = pick(r,["family","name","family name","household"]) || "Guest";
@@ -257,8 +310,9 @@ const RENDER = {
       let t = num(pick(r,["total","headcount","count","guests"]));
       if(!t) t = a + k;
       adults+=a; kids+=k; total+=t; fams++;
+      const pay = showPay ? payBadge(pick(r,["paid","payment","payment status","status"])) : "";
       return `<div class="row"><span class="fam">${esc(fam)}</span>
-        <span class="cnt">${a?`<span class="badge">${a} adult${a>1?"s":""}</span>`:""}${k?`<span class="badge">${k} kid${k>1?"s":""}</span>`:""}<span class="badge">${t} total</span></span></div>`;
+        <span class="cnt">${a?`<span class="badge">${a} adult${a>1?"s":""}</span>`:""}${k?`<span class="badge">${k} kid${k>1?"s":""}</span>`:""}<span class="badge">${t} total</span>${pay}</span></div>`;
     }).join("");
     return `
       <div class="totals">
@@ -357,7 +411,7 @@ function emptyState(title, sub){
 }
 
 /* ---------- App state + control ---------- */
-const STATE = { active: CONFIG.TABS[0].key, cache:{}, loading:false };
+const STATE = { active: CONFIG.TABS[0].key, cache:{}, loading:false, settings:{} };
 const el = id => document.getElementById(id);
 
 function buildTabs(){
@@ -402,7 +456,7 @@ async function loadAll(manual){
     if(STATE.cache[STATE.active]===undefined) showActive();
   }
   let anyOk=false, firstErr=null;
-  await Promise.all(CONFIG.TABS.map(async t=>{
+  const jobs = CONFIG.TABS.map(async t=>{
     try{
       STATE.cache[t.key] = await fetchTab(t.sheet);
       anyOk = true;
@@ -411,7 +465,15 @@ async function loadAll(manual){
         STATE.cache[t.key] = { error: e.message };
       if(!firstErr) firstErr = e.message;
     }
-  }));
+  });
+  // Optional Settings tab (key/value toggles). Never blocks the sections.
+  if(CONFIG.SETTINGS_SHEET){
+    jobs.push((async()=>{
+      try{ STATE.settings = parseSettings(await fetchTab(CONFIG.SETTINGS_SHEET)); }
+      catch(e){ /* keep previous / fall back to CONFIG defaults */ }
+    })());
+  }
+  await Promise.all(jobs);
   STATE.loading=false;
   el("refreshBtn").disabled=false;
   el("refreshIcon").outerHTML = `<span id="refreshIcon">↻</span>`;
