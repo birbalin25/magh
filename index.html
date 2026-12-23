@@ -174,8 +174,8 @@
     <main id="content" aria-live="polite"></main>
     <footer>
       <div class="motif">🌾</div>
-      <span id="footTagline">Lahe lahe • Made with love for our community</span><br/>
-      <span id="footNote">Data from Google Sheets</span> · <span id="footYear"></span>
+      <span id="footTagline">Lahe lahe • Made with love for our community</span>
+      <div id="footMeta"></div>
     </footer>
   </div>
 
@@ -442,7 +442,7 @@ function emptyState(title, sub){
 }
 
 /* ---------- App state + control ---------- */
-const STATE = { active: CONFIG.TABS[0].key, cache:{}, loading:false, settings:{}, rsvpQuery:"" };
+const STATE = { active: CONFIG.TABS[0].key, cache:{}, loading:false, settings:{}, settingsLoaded:false, rsvpQuery:"" };
 const el = id => document.getElementById(id);
 
 function buildTabs(){
@@ -527,8 +527,8 @@ async function loadAll(manual){
   // Optional Settings tab (key/value toggles). Never blocks the sections.
   if(CONFIG.SETTINGS_SHEET){
     jobs.push((async()=>{
-      try{ STATE.settings = parseSettings(await fetchTab(CONFIG.SETTINGS_SHEET)); }
-      catch(e){ /* keep previous / fall back to CONFIG defaults */ }
+      try{ STATE.settings = parseSettings(await fetchTab(CONFIG.SETTINGS_SHEET)); STATE.settingsLoaded = true; }
+      catch(e){ /* no Settings tab reachable → fall back to CONFIG defaults */ }
     })());
   }
   await Promise.all(jobs);
@@ -553,13 +553,19 @@ function updateHeader(){
   el("heroMotif").textContent = pickSetting("header icons", CONFIG.HERO_MOTIF);
   document.title = (title + (year?(" "+year):"")).trim() + " 🌾";
 }
+/* Resolve a setting: explicit value wins; if the Settings tab is loaded,
+   a missing/blank value HIDES (returns ""); only with no Settings tab at
+   all do we fall back to the code default. */
+function cfg(key, def){
+  const v = STATE.settings[key.toLowerCase()];
+  if(v !== undefined && String(v).trim() !== "") return String(v).trim();
+  return STATE.settingsLoaded ? "" : def;
+}
 function updateFooter(){
-  const tag  = STATE.settings["footer"];
-  const note = STATE.settings["footer note"];
-  const yr   = STATE.settings["footer year"];
-  el("footTagline").textContent = (tag  && tag.trim())  ? tag  : CONFIG.FOOTER_TAGLINE;
-  el("footNote").textContent    = (note && note.trim()) ? note : CONFIG.FOOTER_NOTE;
-  el("footYear").textContent    = (yr && yr.trim()) ? yr : (CONFIG.FOOTER_YEAR || new Date().getFullYear());
+  el("footTagline").textContent = cfg("footer", CONFIG.FOOTER_TAGLINE);
+  const note = cfg("footer note", CONFIG.FOOTER_NOTE);
+  const yr   = cfg("footer year", CONFIG.FOOTER_YEAR || String(new Date().getFullYear()));
+  el("footMeta").textContent = [note, yr].filter(s=>s && String(s).trim()).join(" · ");
 }
 
 /* ---------- Boot ---------- */
