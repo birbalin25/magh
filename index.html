@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#b31217" />
+<meta name="description" content="Magh Bihu Celebration 2027 — event portal, schedule, venue, food menu and RSVP." />
+<title>Magh Bihu 2027 🌾</title>
+<style>
+  /* ============================================================
+     CONFIG NOTE: no settings here — edit the CONFIG block in the
+     JavaScript at the bottom to point at your Google Sheet tabs.
+     ============================================================ */
+  :root{
+    --red:#b31217; --red-deep:#7d0a0d; --gold:#f2a900; --gold-soft:#ffd56b;
+    --cream:#fff8ec; --ink:#2a1a12; --muted:#7a6a5f; --card:#ffffff;
+    --green:#1f7a4d; --line:#efe2cc; --shadow:0 4px 18px rgba(80,30,10,.10);
+    --radius:16px; --maxw:720px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    background:
+      radial-gradient(circle at 12% -5%, #fff2d6 0, transparent 40%),
+      radial-gradient(circle at 92% 0%, #ffe0d0 0, transparent 38%),
+      var(--cream);
+    color:var(--ink); line-height:1.5; min-height:100vh;
+    padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    overflow-x:hidden;
+  }
+  .wrap{max-width:var(--maxw);margin:0 auto;padding:0 14px 96px}
+
+  /* ---- Header ---- */
+  header.hero{
+    text-align:center;padding:22px 14px 16px;position:relative;
+  }
+  .gamosa{
+    height:8px;width:100%;max-width:var(--maxw);margin:0 auto;border-radius:6px;
+    background:
+      repeating-linear-gradient(90deg,var(--red) 0 14px,transparent 14px 28px),
+      linear-gradient(var(--red-deep),var(--red-deep));
+    background-size:100% 3px,100% 100%;background-repeat:no-repeat;
+    background-position:center bottom,center;
+  }
+  .hero h1{font-size:clamp(26px,7vw,40px);margin:12px 0 2px;color:var(--red-deep);letter-spacing:.3px}
+  .hero .yr{color:var(--gold);-webkit-text-fill-color:transparent;background:linear-gradient(90deg,var(--gold),#e07a00);-webkit-background-clip:text;background-clip:text}
+  .hero p.sub{margin:4px 0 0;color:var(--muted);font-size:15px}
+  .hero .motif{font-size:26px;margin-top:2px}
+
+  /* ---- Status bar ---- */
+  .statusbar{
+    display:flex;align-items:center;gap:10px;justify-content:center;flex-wrap:wrap;
+    font-size:12.5px;color:var(--muted);margin:6px 0 2px;
+  }
+  .statusbar .dot{width:8px;height:8px;border-radius:50%;background:var(--green);display:inline-block}
+  .statusbar.err .dot{background:var(--red)}
+  .refresh-btn{
+    appearance:none;border:1px solid var(--line);background:var(--card);color:var(--red-deep);
+    font-weight:600;font-size:13px;border-radius:999px;padding:7px 14px;cursor:pointer;
+    display:inline-flex;align-items:center;gap:6px;min-height:36px;
+  }
+  .refresh-btn:active{transform:scale(.97)}
+  .refresh-btn[disabled]{opacity:.6}
+  .spin{animation:sp 1s linear infinite;display:inline-block}
+  @keyframes sp{to{transform:rotate(360deg)}}
+
+  /* ---- Tabs ---- */
+  nav.tabs{
+    position:sticky;top:0;z-index:30;background:linear-gradient(var(--cream),rgba(255,248,236,.92));
+    backdrop-filter:blur(6px);padding:8px 0 6px;margin:4px -14px 14px;
+  }
+  nav.tabs .inner{
+    display:flex;gap:8px;overflow-x:auto;padding:2px 14px;scrollbar-width:none;-webkit-overflow-scrolling:touch;
+  }
+  nav.tabs .inner::-webkit-scrollbar{display:none}
+  .tab{
+    flex:0 0 auto;border:1px solid var(--line);background:var(--card);border-radius:999px;
+    padding:9px 15px;font-size:14px;font-weight:600;color:var(--ink);cursor:pointer;white-space:nowrap;
+    min-height:42px;display:flex;align-items:center;gap:7px;transition:background .15s,color .15s;
+  }
+  .tab[aria-selected="true"]{background:linear-gradient(135deg,var(--red),var(--red-deep));color:#fff;border-color:var(--red-deep)}
+
+  /* ---- Cards ---- */
+  .card{
+    background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:16px;margin:0 0 12px;box-shadow:var(--shadow);
+  }
+  .card h3{margin:0 0 6px;font-size:17px;color:var(--red-deep);display:flex;align-items:center;gap:8px}
+  .card .time{display:inline-block;font-size:12.5px;font-weight:700;color:#fff;background:var(--gold);
+    padding:3px 10px;border-radius:999px;margin-bottom:8px}
+  .card .time.green{background:var(--green)}
+  .kv{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14.5px;margin-top:6px}
+  .kv .k{color:var(--muted);font-weight:600}
+  .card p{margin:6px 0 0;font-size:14.5px;color:var(--ink)}
+  .card p.desc{color:#4a3a30}
+  .sectiontitle{font-size:14px;text-transform:uppercase;letter-spacing:1px;color:var(--gold);
+    font-weight:800;margin:18px 2px 10px}
+  .sectiontitle:first-child{margin-top:2px}
+
+  /* ---- Participants summary ---- */
+  .totals{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+  .stat{background:linear-gradient(135deg,#fff,#fff6e4);border:1px solid var(--line);border-radius:var(--radius);
+    text-align:center;padding:14px 8px}
+  .stat .n{font-size:26px;font-weight:800;color:var(--red-deep);line-height:1}
+  .stat .l{font-size:12px;color:var(--muted);margin-top:4px;font-weight:600}
+  .plist .row{display:flex;justify-content:space-between;gap:10px;padding:11px 2px;border-bottom:1px solid var(--line);font-size:14.5px}
+  .plist .row:last-child{border-bottom:none}
+  .plist .fam{font-weight:600}
+  .plist .cnt{color:var(--muted);white-space:nowrap}
+  .badge{background:#fff;border:1px solid var(--line);border-radius:999px;padding:2px 9px;font-size:12px;margin-left:6px}
+
+  /* ---- Generic table (fallback for unknown tabs) ---- */
+  .tablewrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:var(--radius);border:1px solid var(--line)}
+  table{border-collapse:collapse;width:100%;font-size:14px;background:var(--card);min-width:min-content}
+  th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+  th{background:#fbeee0;color:var(--red-deep);font-size:12.5px;text-transform:uppercase;letter-spacing:.5px}
+  tr:last-child td{border-bottom:none}
+
+  /* ---- Venue map ---- */
+  .mapbtn{display:inline-flex;align-items:center;gap:8px;background:var(--green);color:#fff;text-decoration:none;
+    font-weight:700;font-size:15px;padding:12px 18px;border-radius:999px;margin-top:10px;min-height:46px}
+  .mapbtn:active{transform:scale(.98)}
+
+  /* ---- States ---- */
+  .state{text-align:center;padding:48px 16px;color:var(--muted)}
+  .state .big{font-size:40px;margin-bottom:10px}
+  .skel{height:84px;border-radius:var(--radius);margin-bottom:12px;
+    background:linear-gradient(100deg,#f3e8d6 30%,#faf2e4 50%,#f3e8d6 70%);
+    background-size:200% 100%;animation:sk 1.3s linear infinite}
+  @keyframes sk{to{background-position:-200% 0}}
+  .errbox{background:#fff0ef;border:1px solid #f3c6c2;color:var(--red-deep);border-radius:var(--radius);
+    padding:16px;font-size:14px}
+  .errbox code{background:#ffe3e0;padding:1px 5px;border-radius:5px;font-size:12.5px;word-break:break-all}
+  .hidden{display:none !important}
+
+  footer{text-align:center;color:var(--muted);font-size:12px;padding:10px 14px 0}
+  footer .motif{font-size:18px}
+</style>
+</head>
+<body>
+  <header class="hero">
+    <div class="gamosa"></div>
+    <div class="motif">🌾🪔🐃</div>
+    <h1>Magh Bihu <span class="yr">2027</span></h1>
+    <p class="sub">Bhogali Bihu — Harvest Celebration</p>
+    <div class="statusbar" id="statusbar">
+      <span><span class="dot"></span><span id="statustext">Loading…</span></span>
+      <button class="refresh-btn" id="refreshBtn" aria-label="Refresh data">
+        <span id="refreshIcon">↻</span> Refresh
+      </button>
+    </div>
+  </header>
+
+  <div class="wrap">
+    <nav class="tabs" aria-label="Sections"><div class="inner" id="tabbar"></div></nav>
+    <main id="content" aria-live="polite"></main>
+    <footer>
+      <div class="motif">🌾</div>
+      Lahe lahe • Made with love for our community<br/>
+      Data from Google Sheets · <span id="footYear"></span>
+    </footer>
+  </div>
+
+<script>
+/* ============================================================
+   CONFIG — the ONLY place you normally edit.
+   1. SHEET_ID: from your Google Sheet URL.
+   2. TABS: one entry per section. `sheet` MUST match the tab
+      (worksheet) name at the bottom of your Google Sheet exactly.
+      `render` controls layout: 'participants' | 'schedule' |
+      'venue' | 'menu' | 'cards' | 'info' | 'table'.
+   To add a section: add a row here. To rename a tab: change `sheet`.
+   The sheet must be shared: "Anyone with the link → Viewer".
+   ============================================================ */
+const CONFIG = {
+  SHEET_ID: "1s5N32HDGYo7QT0pTncrxoFFN0GWkqdCSyo6T64dXwqc",
+  REFRESH_MS: 60000,
+  TABS: [
+    { key:"info",         label:"ℹ️ Info",         sheet:"General Information", render:"info" },
+    { key:"participants", label:"👨‍👩‍👧 RSVP",       sheet:"Participants",         render:"participants" },
+    { key:"schedule",     label:"🗓️ Schedule",     sheet:"Event Schedule",       render:"schedule" },
+    { key:"venue",        label:"📍 Venue",         sheet:"Venue",                render:"venue" },
+    { key:"food",         label:"🍛 Food",          sheet:"Food Menu",            render:"menu" },
+    { key:"games",        label:"🎲 Games",         sheet:"Games & Activities",   render:"cards" },
+  ],
+};
+
+/* ---------- Google Sheets (gviz) fetch + parse ---------- */
+function gvizUrl(sheetName){
+  return "https://docs.google.com/spreadsheets/d/" + CONFIG.SHEET_ID +
+         "/gviz/tq?tqx=out:json&sheet=" + encodeURIComponent(sheetName) +
+         "&headers=1&t=" + Date.now();
+}
+async function fetchTab(sheetName){
+  const res = await fetch(gvizUrl(sheetName), { cache:"no-store" });
+  if(!res.ok) throw new Error("HTTP " + res.status);
+  const text = await res.text();
+  const start = text.indexOf("{");
+  const end = text.lastIndexOf("}");
+  if(start < 0 || end < 0) throw new Error("Unexpected response (is the sheet shared publicly?)");
+  const json = JSON.parse(text.slice(start, end + 1));
+  if(json.status === "error"){
+    const msg = (json.errors && json.errors[0] && json.errors[0].detailed_message) || "Sheet error";
+    throw new Error(stripHtml(msg));
+  }
+  const table = json.table || { cols:[], rows:[] };
+  // Column labels: prefer label, else first data row acting as header.
+  let headers = table.cols.map(c => (c.label || "").trim());
+  let rows = table.rows || [];
+  if(headers.every(h => h === "")){
+    // No header labels: treat first row as header.
+    if(rows.length){
+      headers = rows[0].c.map(c => c ? String(c.v ?? c.f ?? "").trim() : "");
+      rows = rows.slice(1);
+    }
+  }
+  const objects = rows.map(r => {
+    const o = {};
+    (r.c || []).forEach((cell, i) => {
+      const h = headers[i] || ("col" + i);
+      o[h] = cell ? (cell.f ?? cell.v ?? "") : "";
+    });
+    return o;
+  }).filter(o => Object.values(o).some(v => String(v).trim() !== ""));
+  return { headers:headers.filter(Boolean), rows:objects };
+}
+function stripHtml(s){ const d=document.createElement("div"); d.innerHTML=s; return d.textContent||d.innerText||s; }
+function esc(s){ return String(s==null?"":s).replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+
+/* Find a value from a row by trying several possible column names (case-insensitive, fuzzy). */
+function pick(obj, names){
+  const keys = Object.keys(obj);
+  for(const n of names){
+    const hit = keys.find(k => k.toLowerCase().replace(/[^a-z0-9]/g,"") === n.toLowerCase().replace(/[^a-z0-9]/g,""));
+    if(hit && String(obj[hit]).trim() !== "") return String(obj[hit]).trim();
+  }
+  // partial contains match
+  for(const n of names){
+    const hit = keys.find(k => k.toLowerCase().includes(n.toLowerCase()));
+    if(hit && String(obj[hit]).trim() !== "") return String(obj[hit]).trim();
+  }
+  return "";
+}
+function num(v){ const n = parseInt(String(v).replace(/[^0-9-]/g,""),10); return isNaN(n)?0:n; }
+
+/* ---------- Renderers ---------- */
+const RENDER = {
+  participants(data){
+    const rows = data.rows;
+    if(!rows.length) return emptyState("No RSVPs yet", "Be the first to add your family in the sheet!");
+    let adults=0, kids=0, total=0, fams=0;
+    const items = rows.map(r=>{
+      const fam = pick(r,["family","name","family name","household"]) || "Guest";
+      const a = num(pick(r,["adults","adult"]));
+      const k = num(pick(r,["children","kids","child"]));
+      let t = num(pick(r,["total","headcount","count","guests"]));
+      if(!t) t = a + k;
+      adults+=a; kids+=k; total+=t; fams++;
+      return `<div class="row"><span class="fam">${esc(fam)}</span>
+        <span class="cnt">${a?`<span class="badge">${a} adult${a>1?"s":""}</span>`:""}${k?`<span class="badge">${k} kid${k>1?"s":""}</span>`:""}<span class="badge">${t} total</span></span></div>`;
+    }).join("");
+    return `
+      <div class="totals">
+        <div class="stat"><div class="n">${fams}</div><div class="l">Families</div></div>
+        <div class="stat"><div class="n">${total}</div><div class="l">Total guests</div></div>
+        <div class="stat"><div class="n">${adults}<span style="font-size:14px">+${kids}</span></div><div class="l">Adults + kids</div></div>
+      </div>
+      <div class="card plist">${items}</div>`;
+  },
+  schedule(data){
+    if(!data.rows.length) return emptyState("Schedule coming soon","Timings will appear here.");
+    return data.rows.map(r=>{
+      const time = pick(r,["time","timing","when","slot"]);
+      const act = pick(r,["activity","event","title","program","name"]) || "Activity";
+      const desc = pick(r,["description","details","note","notes"]);
+      return `<div class="card">
+        ${time?`<span class="time">🕐 ${esc(time)}</span>`:""}
+        <h3>${esc(act)}</h3>
+        ${desc?`<p class="desc">${esc(desc)}</p>`:""}</div>`;
+    }).join("");
+  },
+  venue(data){
+    if(!data.rows.length) return emptyState("Venue to be announced","Check back soon.");
+    return data.rows.map(r=>{
+      const name = pick(r,["venue","location","place","name"]);
+      const addr = pick(r,["address","location","directions"]);
+      const dir  = pick(r,["directions","howtoreach","note","notes"]);
+      const maps = pick(r,["map","maps","maplink","googlemaps","link","url"]);
+      const q = encodeURIComponent(addr || name);
+      const mapHref = maps || (q ? "https://www.google.com/maps/search/?api=1&query="+q : "");
+      return `<div class="card">
+        ${name?`<h3>📍 ${esc(name)}</h3>`:""}
+        ${addr?`<p>${esc(addr)}</p>`:""}
+        ${dir?`<p class="desc">🧭 ${esc(dir)}</p>`:""}
+        ${mapHref?`<a class="mapbtn" href="${esc(mapHref)}" target="_blank" rel="noopener">🗺️ Open in Maps</a>`:""}
+      </div>`;
+    }).join("");
+  },
+  menu(data){
+    if(!data.rows.length) return emptyState("Menu being prepared","Delicious pitha coming soon! 🥮");
+    // Group by meal/category if a column exists.
+    const groups = {};
+    const order = [];
+    data.rows.forEach(r=>{
+      const meal = pick(r,["meal","category","type","course","time"]) || "Menu";
+      if(!groups[meal]){ groups[meal]=[]; order.push(meal); }
+      groups[meal].push(r);
+    });
+    return order.map(meal=>{
+      const items = groups[meal].map(r=>{
+        const item = pick(r,["item","dish","food","name"]) || Object.values(r)[0];
+        const desc = pick(r,["description","details","note","notes"]);
+        return `<div class="card">
+          <h3>${esc(item)}</h3>
+          ${desc?`<p class="desc">${esc(desc)}</p>`:""}</div>`;
+      }).join("");
+      return `<div class="sectiontitle">${esc(meal)}</div>${items}`;
+    }).join("");
+  },
+  cards(data){
+    if(!data.rows.length) return emptyState("Nothing here yet","Details will appear soon.");
+    return data.rows.map(r=>{
+      const title = pick(r,["game","activity","name","title","event"]) || Object.values(r)[0] || "Activity";
+      const time = pick(r,["time","timing","when"]);
+      const desc = pick(r,["description","details","rules","note","notes","about"]);
+      // any remaining fields shown as key/value
+      const used = new Set();
+      [title,time,desc].forEach(()=>{});
+      return `<div class="card">
+        ${time?`<span class="time green">🕐 ${esc(time)}</span>`:""}
+        <h3>🎲 ${esc(title)}</h3>
+        ${desc?`<p class="desc">${esc(desc)}</p>`:""}</div>`;
+    }).join("");
+  },
+  info(data){
+    if(!data.rows.length) return emptyState("No information yet","General info will appear here.");
+    return data.rows.map(r=>{
+      const title = pick(r,["title","heading","topic","item","label","key","type"]);
+      const body  = pick(r,["detail","details","value","description","note","notes","content","message","info"])
+                    || Object.values(r).filter(v=>String(v).trim()!==""&&v!==title).join(" · ");
+      return `<div class="card">
+        ${title?`<h3>📌 ${esc(title)}</h3>`:""}
+        ${body?`<p>${esc(body)}</p>`:""}</div>`;
+    }).join("");
+  },
+  table(data){
+    if(!data.rows.length) return emptyState("No data","This section is empty.");
+    const cols = data.headers.length ? data.headers : Object.keys(data.rows[0]);
+    const head = cols.map(c=>`<th>${esc(c)}</th>`).join("");
+    const body = data.rows.map(r=>`<tr>${cols.map(c=>`<td>${esc(r[c]??"")}</td>`).join("")}</tr>`).join("");
+    return `<div class="tablewrap"><table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
+  },
+};
+function emptyState(title, sub){
+  return `<div class="state"><div class="big">🌾</div><div style="font-weight:700;color:var(--ink)">${esc(title)}</div><div>${esc(sub)}</div></div>`;
+}
+
+/* ---------- App state + control ---------- */
+const STATE = { active: CONFIG.TABS[0].key, cache:{}, loading:false };
+const el = id => document.getElementById(id);
+
+function buildTabs(){
+  el("tabbar").innerHTML = CONFIG.TABS.map(t=>
+    `<button class="tab" role="tab" data-key="${t.key}" aria-selected="${t.key===STATE.active}">${t.label}</button>`
+  ).join("");
+  el("tabbar").querySelectorAll(".tab").forEach(b=>{
+    b.addEventListener("click", ()=>{ STATE.active=b.dataset.key; buildTabs(); showActive(); });
+  });
+}
+function showActive(){
+  const tab = CONFIG.TABS.find(t=>t.key===STATE.active);
+  const data = STATE.cache[tab.key];
+  const c = el("content");
+  if(data === undefined){ c.innerHTML = skeletons(); return; }
+  if(data && data.error){
+    c.innerHTML = `<div class="errbox"><strong>Couldn't load “${esc(tab.sheet)}”.</strong><br/>${esc(data.error)}<br/><br/>
+      Make sure a tab named <code>${esc(tab.sheet)}</code> exists and the sheet is shared as “Anyone with the link → Viewer”.</div>`;
+    return;
+  }
+  try{ c.innerHTML = (RENDER[tab.render]||RENDER.table)(data); }
+  catch(e){ c.innerHTML = RENDER.table(data); }
+}
+function skeletons(){ return `<div class="skel"></div><div class="skel"></div><div class="skel"></div>`; }
+
+function setStatus(kind, msg){
+  const bar = el("statusbar");
+  bar.classList.toggle("err", kind==="err");
+  el("statustext").textContent = msg;
+}
+function fmtTime(d){
+  return d.toLocaleString(undefined,{hour:"numeric",minute:"2-digit",hour12:true,month:"short",day:"numeric"});
+}
+
+async function loadAll(manual){
+  if(STATE.loading) return;
+  STATE.loading = true;
+  el("refreshBtn").disabled = true;
+  el("refreshIcon").outerHTML = `<span id="refreshIcon" class="spin">↻</span>`;
+  setStatus("ok","Updating…");
+  if(manual){ // show skeletons on manual refresh for current tab if empty
+    if(STATE.cache[STATE.active]===undefined) showActive();
+  }
+  let anyOk=false, firstErr=null;
+  await Promise.all(CONFIG.TABS.map(async t=>{
+    try{
+      STATE.cache[t.key] = await fetchTab(t.sheet);
+      anyOk = true;
+    }catch(e){
+      if(STATE.cache[t.key]===undefined || STATE.cache[t.key].error)
+        STATE.cache[t.key] = { error: e.message };
+      if(!firstErr) firstErr = e.message;
+    }
+  }));
+  STATE.loading=false;
+  el("refreshBtn").disabled=false;
+  el("refreshIcon").outerHTML = `<span id="refreshIcon">↻</span>`;
+  showActive();
+  if(anyOk) setStatus("ok","Updated " + fmtTime(new Date()));
+  else setStatus("err","Can't reach the sheet — " + (firstErr||"check sharing settings"));
+}
+
+/* ---------- Boot ---------- */
+el("footYear").textContent = new Date().getFullYear();
+buildTabs();
+showActive();
+el("refreshBtn").addEventListener("click", ()=>loadAll(true));
+loadAll(false);
+setInterval(()=>{ if(!document.hidden) loadAll(false); }, CONFIG.REFRESH_MS);
+document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) loadAll(false); });
+</script>
+</body>
+</html>
