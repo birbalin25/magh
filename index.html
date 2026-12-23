@@ -362,7 +362,8 @@ const RENDER = {
       if(!t) t = a + k;
       // Still show every family, but only count those with a headcount > 0.
       if(t > 0){ adults+=a; kids+=k; total+=t; fams++; }
-      const pay = showPay ? payBadge(pick(r,["paid","payment","payment status","status"])) : "";
+      // Hide the payment badge for a family that isn't attending (total 0).
+      const pay = (showPay && t > 0) ? payBadge(pick(r,["paid","payment","payment status","status"])) : "";
       return `<div class="row" data-name="${esc(fam.toLowerCase())}"><span class="fam">${esc(fam)}</span>
         <span class="cnt">${a?`<span class="badge">${a} adult${a>1?"s":""}</span>`:""}${k?`<span class="badge">${k} kid${k>1?"s":""}</span>`:""}<span class="badge">${t} total</span>${pay}</span></div>`;
     }).join("");
