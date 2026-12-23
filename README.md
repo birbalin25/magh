@@ -53,6 +53,28 @@ Put a **header row** at the top of each tab. Column names are matched loosely
 
 Unrecognized tabs/columns fall back to a clean scrollable table, so nothing breaks.
 
+### Payment status in the RSVP tab
+
+Add a payment column to `Participants` named `Paid` (or `Paid ?`, `Payment`, `Status`).
+Each family then shows a small icon pill next to its total:
+
+- ✓ **Paid** (green) — cell says `Paid`, `Yes`, `Done`, `Settled`, `Full`
+- ◐ **Partial** (amber) — cell says `Partially paid`, `Partial`, `Advance`, `Deposit`
+- ✕ **Not paid** (red) — cell says `Not Paid`, `Unpaid`, `Pending`, `Due`
+
+**Turn it on/off from the sheet** with the **`Settings`** tab (a simple key/value list):
+
+| Setting | Value |
+|---------|-------|
+| Show Payment | Yes |
+
+Set `Show Payment` to `No` to hide the badge for everyone — no redeploy needed.
+(If the `Settings` tab is missing, it uses `CONFIG.SHOW_PAYMENT` in `index.html`.)
+
+> Note: display **cannot** be controlled by cell/column color — the public Google
+> Sheets feed the portal reads returns only values, not formatting. Use the
+> `Settings` toggle instead.
+
 ---
 
 ## Step 2 — Host on GitHub Pages (free, public URL)
