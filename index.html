@@ -174,8 +174,8 @@
     <main id="content" aria-live="polite"></main>
     <footer>
       <div class="motif">🌾</div>
-      Lahe lahe • Made with love for our community<br/>
-      Data from Google Sheets · <span id="footYear"></span>
+      <span id="footTagline">Lahe lahe • Made with love for our community</span><br/>
+      <span id="footNote">Data from Google Sheets</span> · <span id="footYear"></span>
     </footer>
   </div>
 
@@ -198,6 +198,13 @@ const CONFIG = {
   // overrides it so you can toggle from the sheet with no redeploy.
   SHOW_PAYMENT: true,
   SETTINGS_SHEET: "Settings",
+  // Footer wording. Override from the sheet's "Settings" tab with rows
+  // "Footer" (the tagline line) and "Footer Note" (the small line before
+  // the year). Leave FOOTER_YEAR null to show the current year, or set it
+  // (e.g. "2027") to pin it.
+  FOOTER_TAGLINE: "Lahe lahe • Made with love for our community",
+  FOOTER_NOTE: "Data from Google Sheets",
+  FOOTER_YEAR: null,
   TABS: [
     { key:"info",         label:"ℹ️ Info",         sheet:"General Information", render:"info" },
     { key:"participants", label:"👨‍👩‍👧 RSVP",       sheet:"Participants",         render:"participants" },
@@ -519,6 +526,7 @@ async function loadAll(manual){
     })());
   }
   await Promise.all(jobs);
+  updateFooter();
   STATE.loading=false;
   el("refreshBtn").disabled=false;
   el("refreshIcon").outerHTML = `<span id="refreshIcon">↻</span>`;
@@ -527,8 +535,18 @@ async function loadAll(manual){
   else setStatus("err","Can't reach the sheet — " + (firstErr||"check sharing settings"));
 }
 
+/* ---------- Footer (sheet-overridable) ---------- */
+function updateFooter(){
+  const tag  = STATE.settings["footer"];
+  const note = STATE.settings["footer note"];
+  const yr   = STATE.settings["footer year"];
+  el("footTagline").textContent = (tag  && tag.trim())  ? tag  : CONFIG.FOOTER_TAGLINE;
+  el("footNote").textContent    = (note && note.trim()) ? note : CONFIG.FOOTER_NOTE;
+  el("footYear").textContent    = (yr && yr.trim()) ? yr : (CONFIG.FOOTER_YEAR || new Date().getFullYear());
+}
+
 /* ---------- Boot ---------- */
-el("footYear").textContent = new Date().getFullYear();
+updateFooter();
 buildTabs();
 showActive();
 el("refreshBtn").addEventListener("click", ()=>loadAll(true));
