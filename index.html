@@ -454,7 +454,7 @@ const RENDER = {
       const notes = pick(r,["notes","note","details","description","items","remarks"]);
       return `<div class="card">
         <h3>🤝 ${esc(task)}</h3>
-        ${who?`<div class="vol-names">${esc(who).split(/\s*,\s*/).map(n=>`<span class="vol-chip">${esc(n)}</span>`).join("")}</div>`:`<p class="desc" style="color:var(--muted)">Volunteer needed — sign up!</p>`}
+        ${who?`<div class="vol-names">${who.split(/\s*,\s*/).map(n=>`<span class="vol-chip">${esc(n)}</span>`).join("")}</div>`:`<p class="desc" style="color:var(--muted)">Volunteer needed — sign up!</p>`}
         ${notes?`<p class="desc">📝 ${esc(notes)}</p>`:""}</div>`;
     }).join("");
   },
