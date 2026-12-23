@@ -360,6 +360,7 @@ const RENDER = {
       const k = num(pick(r,["children","kids","child"]));
       let t = num(pick(r,["total","headcount","count","guests"]));
       if(!t) t = a + k;
+      if(t <= 0) return "";   // ignore families with a zero headcount
       adults+=a; kids+=k; total+=t; fams++;
       const pay = showPay ? payBadge(pick(r,["paid","payment","payment status","status"])) : "";
       return `<div class="row" data-name="${esc(fam.toLowerCase())}"><span class="fam">${esc(fam)}</span>
