@@ -108,7 +108,13 @@
   .plist .row:last-child{border-bottom:none}
   .plist .fam{font-weight:600}
   .plist .cnt{color:var(--muted);white-space:nowrap}
-  .badge{background:#fff;border:1px solid var(--line);border-radius:999px;padding:2px 9px;font-size:12px;margin-left:6px}
+  .badge{background:#fff;border:1px solid var(--line);border-radius:999px;padding:2px 9px;font-size:12px;margin-left:6px;display:inline-block;margin-top:3px}
+  .badge.fee{background:#fff6e4;border-color:var(--gold-soft);color:#a85b00;font-weight:700}
+  .pill{border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700;margin-left:6px;display:inline-block;margin-top:3px}
+  .pill.paid{background:#e6f5ec;color:var(--green);border:1px solid #bfe3cd}
+  .pill.unpaid{background:#fdecea;color:var(--red-deep);border:1px solid #f3c6c2}
+  .pill.neutral{background:#f3eee6;color:var(--muted);border:1px solid var(--line)}
+  .plist .cnt{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center}
 
   /* ---- Generic table (fallback for unknown tabs) ---- */
   .tablewrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:var(--radius);border:1px solid var(--line)}
@@ -176,6 +182,12 @@
 const CONFIG = {
   SHEET_ID: "1s5N32HDGYo7QT0pTncrxoFFN0GWkqdCSyo6T64dXwqc",
   REFRESH_MS: 60000,
+  CURRENCY: "$",
+  // Optional driver tab for the RSVP section. It controls, per Participants
+  // column: Label (UI name), Show (Yes/No), Type (name|count|status|text), Fee
+  // (per-head, for count columns). Edit it in the sheet anytime — no redeploy.
+  // If the tab is missing/empty, RSVP falls back to a simple Family view.
+  RSVP_SETTINGS_SHEET: "RSVP Settings",
   TABS: [
     { key:"info",         label:"ℹ️ Info",         sheet:"General Information", render:"info" },
     { key:"participants", label:"👨‍👩‍👧 RSVP",       sheet:"Participants",         render:"participants" },
@@ -244,11 +256,84 @@ function pick(obj, names){
 }
 function num(v){ const n = parseInt(String(v).replace(/[^0-9-]/g,""),10); return isNaN(n)?0:n; }
 
+/* Parse the RSVP Settings tab into column definitions. */
+function parseRsvpSettings(data){
+  if(!data || !data.rows || !data.rows.length) return null;
+  const defs = data.rows.map(r=>{
+    const column = pick(r,["column","field","header","key"]);
+    const show = pick(r,["show","display","visible"]);
+    return {
+      column,
+      label: pick(r,["label","display name","name","title"]) || column,
+      show: show === "" ? true : !/^(no|false|hide|off|0)$/i.test(show),
+      type: (pick(r,["type","kind"]) || "text").toLowerCase(),
+      fee: num(pick(r,["fee","amount","price","cost"])),
+    };
+  }).filter(d => d.column);
+  return defs.length ? defs : null;
+}
+/* Interpret a payment-status cell: true=paid, false=unpaid, null=unknown. */
+function parsePaid(v){
+  const s = String(v==null?"":v).toLowerCase().trim();
+  if(!s) return null;
+  if(/\b(not|un)?paid\b/.test(s) && /\b(not|un)/.test(s)) return false;
+  if(/not|unpaid|pending|due|outstanding|\bno\b|✗|✘|x/.test(s)) return false;
+  if(/paid|\byes\b|done|complete|settled|✓|✔|\by\b/.test(s)) return true;
+  return null;
+}
+function paidPill(v){
+  const p = parsePaid(v);
+  const label = String(v==null?"":v).trim() || (p===true?"Paid":p===false?"Not paid":"");
+  if(!label) return "";
+  const cls = p===true?"paid":p===false?"unpaid":"neutral";
+  return `<span class="pill ${cls}">${esc(label)}</span>`;
+}
+
 /* ---------- Renderers ---------- */
 const RENDER = {
   participants(data){
     const rows = data.rows;
     if(!rows.length) return emptyState("No RSVPs yet", "Be the first to add your family in the sheet!");
+    const defs = STATE.rsvpDefs;
+    if(!defs || !defs.length) return RENDER._participantsSimple(data);
+
+    const cur = CONFIG.CURRENCY || "";
+    const nameDef   = defs.find(d=>d.type==="name") || defs.find(d=>d.type==="text") || defs[0];
+    const countDefs = defs.filter(d=>d.type==="count");
+    const statusDef = defs.find(d=>d.type==="status");
+    const anyFee    = countDefs.some(d=>d.fee>0);
+    const showDefs  = defs.filter(d=>d.show && d!==nameDef);
+
+    let fams=0, guests=0, expected=0, collected=0, paidCount=0;
+    const items = rows.map(r=>{
+      const fam = (r[nameDef.column]||"Guest").toString().trim() || "Guest";
+      let fee=0, g=0;
+      countDefs.forEach(d=>{ const n=num(r[d.column]); g+=n; fee+=n*(d.fee||0); });
+      fams++; guests+=g; expected+=fee;
+      let paid=null;
+      if(statusDef){ paid=parsePaid(r[statusDef.column]); if(paid===true){ paidCount++; collected+=fee; } }
+      const badges = showDefs.map(d=>{
+        if(d.type==="count"){ const n=num(r[d.column]); return n?`<span class="badge">${esc(d.label)}: ${n}</span>`:""; }
+        if(d.type==="status"){ return paidPill(r[d.column]); }
+        const v=r[d.column]; return (v!=null&&String(v).trim()!=="")?`<span class="badge">${esc(d.label)}: ${esc(v)}</span>`:"";
+      }).join("");
+      const feeTag = anyFee ? `<span class="badge fee">${esc(cur)}${fee}</span>` : "";
+      return `<div class="row"><span class="fam">${esc(fam)}</span><span class="cnt">${badges}${feeTag}</span></div>`;
+    }).join("");
+
+    const tiles = [
+      `<div class="stat"><div class="n">${fams}</div><div class="l">Families</div></div>`,
+      `<div class="stat"><div class="n">${guests}</div><div class="l">Total guests</div></div>`,
+    ];
+    if(anyFee) tiles.push(`<div class="stat"><div class="n">${esc(cur)}${collected}<span style="font-size:13px">/${esc(cur)}${expected}</span></div><div class="l">Collected / Expected</div></div>`);
+    if(statusDef) tiles.push(`<div class="stat"><div class="n">${paidCount}<span style="font-size:14px">/${fams}</span></div><div class="l">Paid</div></div>`);
+    const cols = Math.min(tiles.length,4);
+    return `
+      <div class="totals" style="grid-template-columns:repeat(${cols},1fr)">${tiles.join("")}</div>
+      <div class="card plist">${items}</div>`;
+  },
+  _participantsSimple(data){
+    const rows = data.rows;
     let adults=0, kids=0, total=0, fams=0;
     const items = rows.map(r=>{
       const fam = pick(r,["family","name","family name","household"]) || "Guest";
@@ -357,7 +442,7 @@ function emptyState(title, sub){
 }
 
 /* ---------- App state + control ---------- */
-const STATE = { active: CONFIG.TABS[0].key, cache:{}, loading:false };
+const STATE = { active: CONFIG.TABS[0].key, cache:{}, loading:false, rsvpDefs:null };
 const el = id => document.getElementById(id);
 
 function buildTabs(){
@@ -402,7 +487,7 @@ async function loadAll(manual){
     if(STATE.cache[STATE.active]===undefined) showActive();
   }
   let anyOk=false, firstErr=null;
-  await Promise.all(CONFIG.TABS.map(async t=>{
+  const jobs = CONFIG.TABS.map(async t=>{
     try{
       STATE.cache[t.key] = await fetchTab(t.sheet);
       anyOk = true;
@@ -411,7 +496,15 @@ async function loadAll(manual){
         STATE.cache[t.key] = { error: e.message };
       if(!firstErr) firstErr = e.message;
     }
-  }));
+  });
+  // Optional RSVP Settings tab (never blocks the main sections).
+  if(CONFIG.RSVP_SETTINGS_SHEET){
+    jobs.push((async()=>{
+      try{ STATE.rsvpDefs = parseRsvpSettings(await fetchTab(CONFIG.RSVP_SETTINGS_SHEET)); }
+      catch(e){ /* keep previous defs / fall back to simple view */ }
+    })());
+  }
+  await Promise.all(jobs);
   STATE.loading=false;
   el("refreshBtn").disabled=false;
   el("refreshIcon").outerHTML = `<span id="refreshIcon">↻</span>`;
