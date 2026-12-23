@@ -71,6 +71,19 @@ Each family then shows a small icon pill next to its total:
 Set `Show Payment` to `No` to hide the badge for everyone — no redeploy needed.
 (If the `Settings` tab is missing, it uses `CONFIG.SHOW_PAYMENT` in `index.html`.)
 
+### Footer wording
+
+The two footer lines are also editable from the **`Settings`** tab:
+
+| Setting | Value | Controls |
+|---------|-------|----------|
+| Footer | Lahe lahe • Made with love for our community | the tagline line |
+| Footer Note | Data from Google Sheets | the small line before the year |
+| Footer Year | 2027 | the year (leave blank to show the current year) |
+
+Change the `Value` cells to whatever you want. Defaults live in `CONFIG.FOOTER_*`
+in `index.html` if the rows/tab are absent.
+
 > Note: display **cannot** be controlled by cell/column color — the public Google
 > Sheets feed the portal reads returns only values, not formatting. Use the
 > `Settings` toggle instead.
