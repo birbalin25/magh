@@ -154,6 +154,23 @@
 
   footer{text-align:center;color:var(--muted);font-size:12px;padding:10px 14px 0}
   footer .motif{font-size:18px}
+
+  /* ---- Floating music button ---- */
+  .musicbtn{
+    position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:60;
+    width:52px;height:52px;border-radius:50%;border:none;cursor:pointer;font-size:22px;
+    background:linear-gradient(135deg,var(--red),var(--red-deep));color:#fff;
+    box-shadow:0 6px 18px rgba(179,18,23,.4);display:flex;align-items:center;justify-content:center;
+    transition:transform .18s;
+  }
+  .musicbtn:active{transform:scale(.92)}
+  .musicbtn.paused{background:linear-gradient(135deg,#9a8f82,#6f655b)}
+  .musicbtn.pulse{animation:musicpulse 1.6s ease-out infinite}
+  @keyframes musicpulse{
+    0%{box-shadow:0 6px 18px rgba(179,18,23,.4),0 0 0 0 rgba(242,169,0,.55)}
+    70%{box-shadow:0 6px 18px rgba(179,18,23,.4),0 0 0 16px rgba(242,169,0,0)}
+    100%{box-shadow:0 6px 18px rgba(179,18,23,.4),0 0 0 0 rgba(242,169,0,0)}
+  }
 </style>
 </head>
 <body>
@@ -177,6 +194,9 @@
       <div id="footMeta"></div>
     </footer>
   </div>
+
+  <audio id="bgm" preload="auto" loop></audio>
+  <button id="musicBtn" class="musicbtn hidden" aria-label="Play music" title="Play music">🎵</button>
 
 <script>
 /* ============================================================
@@ -210,6 +230,11 @@ const CONFIG = {
   HERO_YEAR: "2027",
   HERO_SUBTITLE: "Bhogali Bihu — Harvest Celebration",
   HERO_MOTIF: "🌾🪔🐃🔥🪘🥮",
+  // Background music. Put an MP3 at this path (relative to index.html) to
+  // enable it; leave src "" to disable. Tries to play on load and, if the
+  // browser blocks autoplay, starts on the user's first tap. The floating
+  // button toggles play/pause and hides itself if the file is missing.
+  MUSIC: { src: "assets/song.mp3", loop: true },
   TABS: [
     { key:"info",         icon:"ℹ️", label:"Info",     sheet:"General Information", render:"info" },
     { key:"participants", icon:"🧑‍🤝‍🧑", label:"RSVP",     sheet:"Participants",       render:"participants" },
@@ -574,6 +599,48 @@ el("refreshBtn").addEventListener("click", ()=>loadAll(true));
 loadAll(false);
 setInterval(()=>{ if(!document.hidden) loadAll(false); }, CONFIG.REFRESH_MS);
 document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) loadAll(false); });
+
+/* ---------- Background music ---------- */
+(function(){
+  const audio = el("bgm"), btn = el("musicBtn");
+  if(!audio || !btn || !CONFIG.MUSIC || !CONFIG.MUSIC.src) return;
+  audio.src = CONFIG.MUSIC.src;
+  audio.loop = CONFIG.MUSIC.loop !== false;
+  let playing = false;
+  const prefOff = (()=>{ try{ return localStorage.getItem("maghMusic")==="off"; }catch(e){ return false; } })();
+  const save = v => { try{ localStorage.setItem("maghMusic", v); }catch(e){} };
+
+  // If the audio file is missing/unsupported, hide the button entirely.
+  audio.addEventListener("error", ()=>{ btn.classList.add("hidden"); });
+  // Reveal the button only once the file is known to be loadable.
+  audio.addEventListener("canplay", ()=>{ btn.classList.remove("hidden"); }, { once:true });
+
+  function render(){
+    btn.textContent = playing ? "🎵" : "▶️";
+    btn.classList.toggle("paused", !playing);
+    btn.classList.toggle("pulse", !playing);
+    btn.setAttribute("aria-label", playing ? "Pause music" : "Play music");
+  }
+  async function start(){
+    try{ await audio.play(); playing = true; render(); detach(); }
+    catch(e){ playing = false; render(); }
+  }
+  function stop(){ audio.pause(); playing = false; render(); }
+
+  // Start on the first tap/scroll anywhere, if the browser blocked autoplay.
+  function firstGesture(){ if(!playing){ let off=false; try{off=localStorage.getItem("maghMusic")==="off";}catch(e){} if(!off) start(); } }
+  function detach(){ ["pointerdown","keydown","touchstart"].forEach(ev=>document.removeEventListener(ev, firstGesture)); }
+  function attach(){ ["pointerdown","keydown","touchstart"].forEach(ev=>document.addEventListener(ev, firstGesture, { passive:true })); }
+
+  btn.addEventListener("click", (e)=>{
+    e.stopPropagation();
+    if(playing){ stop(); save("off"); }
+    else { save("on"); start(); }
+  });
+
+  render();
+  if(!prefOff){ start(); attach(); }  // try autoplay; fall back to first gesture
+})();
 </script>
 </body>
 </html>
